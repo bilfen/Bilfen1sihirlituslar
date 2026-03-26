@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="tr" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sihirli Klavye Oyunu</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; box-sizing: border-box; }
+    html, body, #app-root { height: 100%; width: 100%; margin: 0; padding: 0; }
+    #app-root { overflow: auto; }
+
+    /* ---- MENU SCREEN ---- */
+    .menu-bg {
+      background: linear-gradient(135deg, #1a0533 0%, #2d0a5e 40%, #0d1f6b 100%);
+      min-height: 100%;
+    }
+    .star { position: absolute; border-radius: 50%; background: white; animation: twinkle 2s infinite alternate; }
+    @keyframes twinkle { 0% { opacity: 0.2; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.2); } }
+    @keyframes float { 0%, 100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-18px) rotate(2deg); } }
+    .wizard-float { animation: float 3.5s ease-in-out infinite; }
+    @keyframes shimmer { 0%,100% { box-shadow: 0 0 18px 4px #a78bfa, 0 0 40px 8px #7c3aed44; } 50% { box-shadow: 0 0 32px 10px #f0abfc, 0 0 70px 20px #c026d388; } }
+    .menu-btn { transition: transform 0.15s, box-shadow 0.15s; }
+    .menu-btn:hover { transform: scale(1.07); }
+    .menu-btn:active { transform: scale(0.97); }
+
+    /* ---- SHIFT SCREEN ---- */
+    .shift-bg { background: linear-gradient(135deg, #bae6fd 0%, #60a5fa 60%, #3b82f6 100%); min-height: 100%; }
+
+    /* ---- ALTGR SCREEN ---- */
+    .altgr-bg { background: linear-gradient(135deg, #bbf7d0 0%, #34d399 60%, #059669 100%); min-height: 100%; }
+
+    /* ---- CONGRATS SCREEN ---- */
+    .congrats-bg { background: linear-gradient(135deg, #fef9c3 0%, #fde68a 40%, #fbbf24 100%); min-height: 100%; }
+
+    /* ---- KEY VISUAL ---- */
+    .key-visual {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #e0e7ff 0%, #c7d2fe 60%, #a5b4fc 100%);
+      border: 3px solid #6366f1; border-radius: 10px;
+      box-shadow: 0 5px 0 #4338ca, 0 6px 12px #0002;
+      font-weight: 900; color: #3730a3; font-size: 1.1rem;
+      padding: 6px 16px; min-width: 60px; text-align: center;
+    }
+
+    /* ---- CHARACTER DISPLAY ---- */
+    .char-target {
+      font-size: 4rem; font-weight: 900; letter-spacing: 0.1em;
+      text-shadow: 0 2px 12px #0003;
+    }
+
+    /* ---- INPUT FIELD ---- */
+    .game-input {
+      border: 4px solid #fff; border-radius: 18px;
+      font-size: 2.5rem; font-weight: 800; text-align: center;
+      outline: none; background: rgba(255,255,255,0.7);
+      transition: border-color 0.2s, background 0.2s;
+      padding: 12px 20px; width: 160px; caret-color: #7c3aed;
+    }
+    .game-input:focus { background: rgba(255,255,255,0.95); border-color: #7c3aed; }
+    .game-input.correct { border-color: #22c55e; background: #dcfce7; animation: pulse-green 0.4s; }
+    .game-input.wrong { border-color: #ef4444; background: #fee2e2; animation: shake 0.35s; }
+    @keyframes pulse-green { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+    /* ---- STARS ANIMATION ---- */
+    .burst-star { position: fixed; pointer-events: none; z-index: 9999; font-size: 2rem; animation: burst 0.8s forwards; }
+    @keyframes burst { 0% { opacity: 1; transform: scale(0.5) translateY(0); } 100% { opacity: 0; transform: scale(1.5) translateY(-80px); } }
+
+    /* ---- PROGRESS DOTS ---- */
+    .prog-dot { width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; transition: background 0.3s; }
+    .prog-dot.done { background: #22c55e; }
+    .prog-dot.current { background: #fbbf24; animation: pulse-dot 0.8s infinite alternate; }
+    .prog-dot.pending { background: transparent; }
+    @keyframes pulse-dot { 0% { transform: scale(1); } 100% { transform: scale(1.3); } }
+
+    /* ---- FEEDBACK ---- */
+    .feedback-msg { font-size: 1.4rem; font-weight: 800; min-height: 2rem; transition: opacity 0.3s; }
+    .feedback-ok { color: #16a34a; }
+    .feedback-err { color: #dc2626; }
+
+    /* ---- SECTION PROGRESS BAR ---- */
+    .progress-bar-outer { background: rgba(255,255,255,0.4); border-radius: 99px; height: 14px; overflow: hidden; }
+    .progress-bar-inner { height: 100%; background: #fbbf24; border-radius: 99px; transition: width 0.4s; }
+
+    /* ---- BACK BUTTON ---- */
+    .back-btn { transition: transform 0.15s; }
+    .back-btn:hover { transform: scale(1.1); }
+    .back-btn:active { transform: scale(0.95); }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full">
+  <div id="app-root" class="w-full h-full">
+   <!-- =========== MENU SCREEN =========== -->
+   <div id="screen-menu" class="menu-bg w-full flex flex-col items-center justify-center relative overflow-hidden" style="min-height:100%">
+    <!-- Stars -->
+    <div id="stars-container"></div><!-- Header -->
+    <div class="relative z-10 flex flex-col items-center gap-4 px-4 py-8 w-full max-w-xl">
+     <!-- Wizard emoji -->
+     <div class="wizard-float text-[7rem] leading-none select-none mb-2" aria-hidden="true">
+      🧙‍♂️
+     </div><!-- Title -->
+     <h1 id="menu-title" class="text-4xl md:text-5xl font-black text-center text-white drop-shadow-lg" style="text-shadow:0 2px 24px #a78bfa,0 0 60px #7c3aed88">Sihirli Kapıyı Aç: Özel Tuşlar</h1>
+     <p class="text-purple-200 text-xl font-bold text-center">Klavyenin sihirini keşfet! ✨</p><!-- Buttons -->
+     <div class="flex flex-col gap-5 mt-6 w-full">
+      <button id="btn-shift" onclick="startSection('shift')" class="menu-btn w-full py-5 rounded-3xl text-2xl font-black text-white shadow-xl flex items-center justify-center gap-3" style="background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:0 0 24px #6366f188,0 4px 0 #3730a3;animation:shimmer 2.5s infinite"> ⌨️ <span id="menu-shift-text">Shift Tuşu Bölümü</span> </button> <button id="btn-altgr" onclick="startSection('altgr')" class="menu-btn w-full py-5 rounded-3xl text-2xl font-black text-white shadow-xl flex items-center justify-center gap-3" style="background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 24px #10b98188,0 4px 0 #065f46;animation:shimmer 2.5s 1s infinite"> ⌨️ <span id="menu-altgr-text">AltGr Tuşu Bölümü</span> </button>
+     </div><!-- Tip -->
+     <div class="mt-4 bg-white bg-opacity-10 rounded-2xl px-6 py-3 text-purple-100 text-base font-semibold text-center">
+      💡 Tuşlara bas, karakterleri yaz ve yıldızları topla!
+     </div>
+    </div>
+   </div><!-- =========== SHIFT SECTION =========== -->
+   <div id="screen-shift" class="shift-bg w-full flex-col items-center justify-center relative" style="min-height:100%;display:none">
+    <div class="w-full max-w-2xl mx-auto px-4 py-6 flex flex-col items-center gap-4">
+     <!-- Top bar -->
+     <div class="flex items-center justify-between w-full mb-2">
+      <button onclick="goMenu()" class="back-btn bg-white bg-opacity-70 rounded-2xl px-4 py-2 font-bold text-blue-700 flex items-center gap-2 shadow"> ← Menü </button>
+      <div class="key-visual text-lg px-5 py-2 select-none">
+       SHIFT ⇧
+      </div>
+      <div class="bg-white bg-opacity-70 rounded-2xl px-4 py-2 font-bold text-blue-800 text-lg shadow">
+       Tur: <span id="shift-round">1</span>/3
+      </div>
+     </div><!-- Progress bar -->
+     <div class="progress-bar-outer w-full">
+      <div id="shift-progress-bar" class="progress-bar-inner" style="width:0%"></div>
+     </div><!-- Characters reference -->
+     <div class="bg-white bg-opacity-60 rounded-3xl px-6 py-4 w-full text-center shadow-lg">
+      <p class="text-blue-800 font-bold text-base mb-2">SHIFT ile yazılan karakterler:</p>
+      <div class="char-target text-blue-900">
+       ; : ! ' ^ + % &amp; / ( ) = ?
+      </div>
+     </div><!-- Current target -->
+     <div class="flex flex-col items-center gap-2 bg-white bg-opacity-70 rounded-3xl px-8 py-6 shadow-xl w-full">
+      <p class="text-blue-700 font-bold text-lg">Şu anda yaz:</p>
+      <div id="shift-target-char" class="text-8xl font-black text-blue-900 leading-none" style="text-shadow:0 4px 20px #3b82f6aa">
+       ?
+      </div><!-- Progress dots -->
+      <div id="shift-dots" class="flex gap-2 mt-2"></div><!-- Input --> <input id="shift-input" type="text" maxlength="1" class="game-input mt-3" placeholder="yaz..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="handleInput('shift')"> <!-- Feedback -->
+      <div id="shift-feedback" class="feedback-msg mt-1 text-center min-h-8">
+      </div>
+     </div><!-- Score -->
+     <div class="flex gap-6 text-center">
+      <div class="bg-white bg-opacity-70 rounded-2xl px-5 py-2 shadow font-black text-blue-800 text-lg">
+       ✅ Doğru: <span id="shift-correct">0</span>
+      </div>
+      <div class="bg-white bg-opacity-70 rounded-2xl px-5 py-2 shadow font-black text-red-700 text-lg">
+       ❌ Yanlış: <span id="shift-wrong">0</span>
+      </div>
+     </div>
+    </div>
+   </div><!-- =========== ALTGR SECTION =========== -->
+   <div id="screen-altgr" class="altgr-bg w-full flex-col items-center justify-center relative" style="min-height:100%;display:none">
+    <div class="w-full max-w-2xl mx-auto px-4 py-6 flex flex-col items-center gap-4">
+     <!-- Top bar -->
+     <div class="flex items-center justify-between w-full mb-2">
+      <button onclick="goMenu()" class="back-btn bg-white bg-opacity-70 rounded-2xl px-4 py-2 font-bold text-green-700 flex items-center gap-2 shadow"> ← Menü </button>
+      <div class="key-visual text-lg px-5 py-2 select-none" style="border-color:#059669;color:#065f46">
+       AltGr ⎇
+      </div>
+      <div class="bg-white bg-opacity-70 rounded-2xl px-4 py-2 font-bold text-green-800 text-lg shadow">
+       Tur: <span id="altgr-round">1</span>/3
+      </div>
+     </div><!-- Progress bar -->
+     <div class="progress-bar-outer w-full">
+      <div id="altgr-progress-bar" class="progress-bar-inner" style="width:0%"></div>
+     </div><!-- Characters reference -->
+     <div class="bg-white bg-opacity-60 rounded-3xl px-6 py-4 w-full text-center shadow-lg">
+      <p class="text-green-800 font-bold text-base mb-2">AltGr ile yazılan karakterler:</p>
+      <div class="char-target text-green-900">
+       @ # $ { [ ] } \
+      </div>
+     </div><!-- Current target -->
+     <div class="flex flex-col items-center gap-2 bg-white bg-opacity-70 rounded-3xl px-8 py-6 shadow-xl w-full">
+      <p class="text-green-700 font-bold text-lg">Şu anda yaz:</p>
+      <div id="altgr-target-char" class="text-8xl font-black text-green-900 leading-none" style="text-shadow:0 4px 20px #10b981aa">
+       ?
+      </div><!-- Progress dots -->
+      <div id="altgr-dots" class="flex gap-2 mt-2"></div><!-- Input --> <input id="altgr-input" type="text" maxlength="1" class="game-input mt-3" placeholder="yaz..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="handleInput('altgr')"> <!-- Feedback -->
+      <div id="altgr-feedback" class="feedback-msg mt-1 text-center min-h-8">
+      </div>
+     </div><!-- Score -->
+     <div class="flex gap-6 text-center">
+      <div class="bg-white bg-opacity-70 rounded-2xl px-5 py-2 shadow font-black text-green-800 text-lg">
+       ✅ Doğru: <span id="altgr-correct">0</span>
+      </div>
+      <div class="bg-white bg-opacity-70 rounded-2xl px-5 py-2 shadow font-black text-red-700 text-lg">
+       ❌ Yanlış: <span id="altgr-wrong">0</span>
+      </div>
+     </div>
+    </div>
+   </div><!-- =========== CONGRATS SCREEN =========== -->
+   <div id="screen-congrats" class="congrats-bg w-full flex-col items-center justify-center" style="min-height:100%;display:none">
+    <div class="w-full max-w-xl mx-auto px-4 py-12 flex flex-col items-center gap-6 text-center">
+     <div class="text-8xl wizard-float" aria-hidden="true">
+      🏆
+     </div>
+     <h2 class="text-5xl font-black text-yellow-800 drop-shadow-lg">Tebrikler!</h2>
+     <p class="text-2xl font-bold text-yellow-700">Harika bir iş çıkardın! 🌟</p>
+     <div id="congrats-stats" class="bg-white bg-opacity-80 rounded-3xl px-8 py-5 shadow-xl w-full text-lg font-bold text-gray-700 flex flex-col gap-2">
+     </div>
+     <div class="text-5xl mt-2">
+      🌟⭐🌟⭐🌟
+     </div>
+     <div class="flex gap-4 flex-wrap justify-center mt-2">
+      <button onclick="startSection(lastSection)" class="menu-btn bg-yellow-500 hover:bg-yellow-400 text-white font-black text-xl rounded-2xl px-8 py-4 shadow-lg"> 🔄 Tekrar Oyna </button> <button onclick="goMenu()" class="menu-btn bg-purple-600 hover:bg-purple-500 text-white font-black text-xl rounded-2xl px-8 py-4 shadow-lg"> 🏠 Menüye Dön </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+  // ======== STARS GENERATION ========
+  function generateStars() {
+    const container = document.getElementById('stars-container');
+    if (!container) return;
+    container.innerHTML = '';
+    for (let i = 0; i < 60; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = Math.random() * 3 + 1;
+      s.style.cssText = `
+        width:${size}px;height:${size}px;
+        left:${Math.random()*100}%;top:${Math.random()*100}%;
+        animation-delay:${Math.random()*3}s;
+        animation-duration:${1.5+Math.random()*2}s;
+      `;
+      container.appendChild(s);
+    }
+  }
+  generateStars();
+
+  // ======== GAME STATE ========
+  const SECTIONS = {
+    shift: {
+      chars: [';', ':', '!', "'", '^', '+', '%', '&', '/', '(', ')', '=', '?'],
+      rounds: 3,
+      name: 'SHIFT ⇧',
+    },
+    altgr: {
+      chars: ['@', '#', '$', '{', '[', ']', '}', '\\'],
+      rounds: 3,
+      name: 'AltGr ⎇',
+    }
+  };
+
+  let state = {};
+  let lastSection = 'shift';
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startSection(section) {
+    lastSection = section;
+    const sec = SECTIONS[section];
+    // Build queue: 3 rounds of shuffled chars
+    let queue = [];
+    for (let r = 0; r < sec.rounds; r++) {
+      queue = queue.concat(shuffle(sec.chars));
+    }
+    state[section] = {
+      queue,
+      index: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      total: queue.length,
+    };
+    showScreen(section === 'shift' ? 'screen-shift' : 'screen-altgr');
+    updateGameUI(section);
+    document.getElementById(section + '-input').focus();
+  }
+
+  function updateGameUI(section) {
+    const s = state[section];
+    if (!s) return;
+    const currentChar = s.queue[s.index];
+    const round = Math.floor(s.index / SECTIONS[section].chars.length) + 1;
+
+    document.getElementById(section + '-target-char').textContent = currentChar;
+    document.getElementById(section + '-round').textContent = Math.min(round, SECTIONS[section].rounds);
+    document.getElementById(section + '-correct').textContent = s.correctCount;
+    document.getElementById(section + '-wrong').textContent = s.wrongCount;
+    document.getElementById(section + '-feedback').textContent = '';
+    document.getElementById(section + '-feedback').className = 'feedback-msg mt-1 text-center';
+
+    // Progress bar within current round
+    const roundStart = (round - 1) * SECTIONS[section].chars.length;
+    const roundPos = s.index - roundStart;
+    const pct = (roundPos / SECTIONS[section].chars.length) * 100;
+    document.getElementById(section + '-progress-bar').style.width = pct + '%';
+
+    // Dots for current round
+    buildDots(section, round);
+
+    // Clear input
+    const inp = document.getElementById(section + '-input');
+    inp.value = '';
+    inp.className = 'game-input mt-3';
+  }
+
+  function buildDots(section, round) {
+    const container = document.getElementById(section + '-dots');
+    const total = SECTIONS[section].chars.length;
+    const roundStart = (round - 1) * total;
+    const progress = state[section].index - roundStart;
+
+    container.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'prog-dot ';
+      if (i < progress) dot.className += 'done';
+      else if (i === progress) dot.className += 'current';
+      else dot.className += 'pending';
+      container.appendChild(dot);
+    }
+  }
+
+  function handleInput(section) {
+    const s = state[section];
+    if (!s) return;
+    const inp = document.getElementById(section + '-input');
+    const val = inp.value;
+    if (!val) return;
+
+    const target = s.queue[s.index];
+    if (val === target) {
+      // Correct!
+      s.correctCount++;
+      s.index++;
+      inp.className = 'game-input mt-3 correct';
+      showFeedback(section, 'ok', getOkMessage());
+      spawnStars(inp);
+
+      setTimeout(() => {
+        if (s.index >= s.total) {
+          showCongrats(section);
+        } else {
+          updateGameUI(section);
+          document.getElementById(section + '-input').focus();
+        }
+      }, 600);
+    } else {
+      // Wrong
+      s.wrongCount++;
+      inp.className = 'game-input mt-3 wrong';
+      showFeedback(section, 'err', getErrMessage());
+      setTimeout(() => {
+        inp.value = '';
+        inp.className = 'game-input mt-3';
+        inp.focus();
+      }, 600);
+    }
+    document.getElementById(section + '-correct').textContent = s.correctCount;
+    document.getElementById(section + '-wrong').textContent = s.wrongCount;
+  }
+
+  function showFeedback(section, type, msg) {
+    const el = document.getElementById(section + '-feedback');
+    el.textContent = msg;
+    el.className = 'feedback-msg mt-1 text-center ' + (type === 'ok' ? 'feedback-ok' : 'feedback-err');
+  }
+
+  const okMessages = ['Harika! 🌟', 'Süper! ⭐', 'Bravo! 🎉', 'Mükemmel! 🏆', 'Doğru! ✅', 'Aferin! 🥳', 'Fevkalade! 💫'];
+  const errMessages = ['Tekrar dene! 💪', 'Neredeyse! 🤔', 'Yanlış, dene! 🔄', 'Dikkat et! 👀', 'Olmadı, tekrar! 😊'];
+
+  function getOkMessage() { return okMessages[Math.floor(Math.random() * okMessages.length)]; }
+  function getErrMessage() { return errMessages[Math.floor(Math.random() * errMessages.length)]; }
+
+  function spawnStars(nearEl) {
+    const rect = nearEl.getBoundingClientRect();
+    const emojis = ['⭐', '🌟', '✨', '💫', '🎉'];
+    for (let i = 0; i < 5; i++) {
+      const el = document.createElement('div');
+      el.className = 'burst-star';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.left = (rect.left + rect.width / 2 + (Math.random() - 0.5) * 120) + 'px';
+      el.style.top = (rect.top + Math.random() * 20) + 'px';
+      el.style.animationDelay = (Math.random() * 0.3) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+  }
+
+  function showCongrats(section) {
+    const s = state[section];
+    const total = s.total;
+    const pct = Math.round((s.correctCount / total) * 100);
+    let emoji = pct >= 90 ? '🏆' : pct >= 70 ? '🌟' : '👍';
+    let msg = pct >= 90 ? 'Mükemmel bir performans!' : pct >= 70 ? 'Çok iyi gidiyorsun!' : 'Pratik yaptıkça daha iyi olacaksın!';
+
+    document.getElementById('congrats-stats').innerHTML = `
+      <div class="text-2xl font-black text-yellow-700 mb-2">${emoji} ${msg}</div>
+      <div>📝 Toplam soru: <b>${total}</b></div>
+      <div>✅ Doğru: <b class="text-green-600">${s.correctCount}</b></div>
+      <div>❌ Yanlış: <b class="text-red-500">${s.wrongCount}</b></div>
+      <div>🎯 Başarı oranı: <b>${pct}%</b></div>
+      <div>📚 Bölüm: <b>${SECTIONS[section].name}</b></div>
+    `;
+    showScreen('screen-congrats');
+
+    // Spawn celebration stars
+    for (let i = 0; i < 20; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'burst-star';
+        const emojis = ['⭐', '🌟', '✨', '💫', '🎊', '🎉'];
+        el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        el.style.left = Math.random() * window.innerWidth + 'px';
+        el.style.top = Math.random() * window.innerHeight + 'px';
+        el.style.fontSize = (1.5 + Math.random() * 2) + 'rem';
+        el.style.animationDuration = '1s';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }, i * 100);
+    }
+  }
+
+  // ======== SCREEN SWITCHING ========
+  const SCREENS = ['screen-menu', 'screen-shift', 'screen-altgr', 'screen-congrats'];
+
+  function showScreen(id) {
+    SCREENS.forEach(s => {
+      const el = document.getElementById(s);
+      if (el) el.style.display = 'none';
+    });
+    const target = document.getElementById(id);
+    if (target) target.style.display = 'flex';
+  }
+
+  function goMenu() {
+    showScreen('screen-menu');
+    generateStars();
+  }
+
+  // ======== ELEMENT SDK ========
+  const defaultConfig = {
+    game_title: 'Sihirli Kapıyı Aç: Özel Tuşlar',
+    shift_button_text: 'Shift Tuşu Bölümü',
+    altgr_button_text: 'AltGr Tuşu Bölümü',
+    background_color: '#2d0a5e',
+    card_color: '#ffffff',
+    text_color: '#1e1b4b',
+    accent_color: '#6366f1',
+  };
+
+  window.elementSdk && window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => {
+      const t = document.getElementById('menu-title');
+      if (t) t.textContent = config.game_title || defaultConfig.game_title;
+      const s = document.getElementById('menu-shift-text');
+      if (s) s.textContent = config.shift_button_text || defaultConfig.shift_button_text;
+      const a = document.getElementById('menu-altgr-text');
+      if (a) a.textContent = config.altgr_button_text || defaultConfig.altgr_button_text;
+    },
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        {
+          get: () => config.background_color || defaultConfig.background_color,
+          set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+        },
+        {
+          get: () => config.card_color || defaultConfig.card_color,
+          set: (v) => { config.card_color = v; window.elementSdk.setConfig({ card_color: v }); }
+        },
+        {
+          get: () => config.text_color || defaultConfig.text_color,
+          set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+        },
+        {
+          get: () => config.accent_color || defaultConfig.accent_color,
+          set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+        },
+      ],
+      borderables: [],
+      fontEditable: undefined,
+      fontSizeable: undefined,
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['game_title', config.game_title || defaultConfig.game_title],
+      ['shift_button_text', config.shift_button_text || defaultConfig.shift_button_text],
+      ['altgr_button_text', config.altgr_button_text || defaultConfig.altgr_button_text],
+    ])
+  });
+
+  // Init
+  showScreen('screen-menu');
+  lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e28b4a630b351a7',t:'MTc3NDU1NDg1MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
